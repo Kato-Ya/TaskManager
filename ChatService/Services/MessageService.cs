@@ -9,7 +9,7 @@ public class MessageService : IMessageService
 {
     private readonly IRepositoryBase<ChatMessage> _repository;
 
-    public MessageService(IRepositoryBase<ChatMessage> repository)
+    public MessageService(IRepositoryBase<ChatMessage> repository)  
     {
         _repository = repository;
     }

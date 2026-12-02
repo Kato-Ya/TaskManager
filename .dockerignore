@@ -3,6 +3,7 @@
 **/.env
 **/.git
 **/.gitignore
+.grpc-tls
 **/.project
 **/.settings
 **/.toolstarget

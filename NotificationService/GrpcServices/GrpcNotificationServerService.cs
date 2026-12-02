@@ -1,8 +1,8 @@
 ﻿using Grpc.Core;
 using NotificationService.Protos;
+using Microsoft.AspNetCore.Authorization;
 using NotificationService.Dto;
 using NotificationService.Interfaces;
-using NotificationService.GrpcServices;
 
 
 namespace NotificationService.GrpcServices;
@@ -10,16 +10,13 @@ public class GrpcNotificationServerService : NotificationGrpc.NotificationGrpcBa
 {
     private readonly INotificationService _notificationService;
     private readonly IEmailSenderService _emailSenderService;
-    private readonly GrpcUserClientService _grpcUserClientService;
 
     public GrpcNotificationServerService(
         INotificationService notificationService,
-        IEmailSenderService emailSenderService,
-        GrpcUserClientService grpcUserClientService)
+        IEmailSenderService emailSenderService)
     {
         _notificationService = notificationService;
         _emailSenderService = emailSenderService;
-        _grpcUserClientService = grpcUserClientService;
     }
 
     //public override async Task<NotificationTaskResponse> SendTaskNotification(NotificationTaskRequest request,
@@ -29,6 +26,7 @@ public class GrpcNotificationServerService : NotificationGrpc.NotificationGrpcBa
     //    return new NotificationTaskResponse { Success = result };
     //}
 
+    [Authorize(Policy = "GrpcTaskNotifications")]
     public override async Task<NotificationTaskResponse> SendTaskNotification(NotificationTaskRequest request,
         ServerCallContext context)
     {
@@ -65,6 +63,7 @@ public class GrpcNotificationServerService : NotificationGrpc.NotificationGrpcBa
     //    return new NotificationMessageResponse { Success = result };
     //}
 
+    [Authorize(Policy = "GrpcChatNotifications")]
     public override async Task<NotificationMessageResponse> SendMessageNotification(NotificationMessageRequest request,
         ServerCallContext context)
     {

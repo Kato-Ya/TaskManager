@@ -8,7 +8,6 @@ using UserService.Specifications.UserSpecifications;
 
 namespace UserService.GrpcServices;
 
-[AllowAnonymous]
 public class GrpcUserServerService : UserGrpc.UserGrpcBase
 {
     private const string DummyPasswordHash =
@@ -28,6 +27,7 @@ public class GrpcUserServerService : UserGrpc.UserGrpcBase
         _logger = logger;
     }
 
+    [Authorize(Policy = "GrpcUserLookup")]
     public override async Task<UserResponse> GetUserById(UserIdRequest request, ServerCallContext context)
     {
         var user = await _usersRepository.FirstOrDefaultAsync(
@@ -41,6 +41,7 @@ public class GrpcUserServerService : UserGrpc.UserGrpcBase
         return ToUserResponse(user);
     }
 
+    [Authorize(Policy = "GrpcAuthService")]
     public override async Task<UserResponse> GetUserByName(UserNameRequest request, ServerCallContext context)
     {
         var user = await _usersRepository.FirstOrDefaultAsync(
@@ -54,6 +55,7 @@ public class GrpcUserServerService : UserGrpc.UserGrpcBase
         return ToUserResponse(user);
     }
 
+    [Authorize(Policy = "GrpcAuthService")]
     public override async Task<VerifyCredentialsResponse> VerifyCredentials(
         VerifyCredentialsRequest request, ServerCallContext context)
     {

@@ -16,6 +16,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 // JWTBearer setting
 builder.Services.AddJwtAuth(builder.Configuration);
+builder.Services.AddGrpcCertificateAuth(builder.Configuration);
+builder.Services.AddAuthorization(options =>
+{
+    options.AddGrpcServicePolicy("GrpcAuthService", "authservice");
+    options.AddGrpcServicePolicy("GrpcUserLookup", "authservice", "taskservice", "chatservice");
+});
 
 // CORS Setting
 builder.Services.AddCors(options =>
@@ -53,7 +59,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Keep the development REST listener separate from the internal gRPC HTTPS port.
+if (!app.Environment.IsDevelopment() || app.Configuration.GetValue("HttpsRedirection:Enabled", true))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

@@ -42,10 +42,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 var configuration = builder.Configuration;
 var redisConnectionString = configuration.GetConnectionString("Redis")
     ?? throw new InvalidOperationException("ConnectionStrings:Redis is not configured.");
-var userServiceGrpcAddress = configuration["Grpc:UserService"]
-    ?? throw new InvalidOperationException("Grpc:UserService is not configured.");
-var notificationServiceGrpcAddress = configuration["Grpc:NotificationService"]
-    ?? throw new InvalidOperationException("Grpc:NotificationService is not configured.");
 
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(redisConnectionString));
@@ -54,15 +50,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 builder.Services.AddSignalR()
     .AddStackExchangeRedis(redisConnectionString);
 
-builder.Services.AddGrpcClient<UserGrpc.UserGrpcClient>(o =>
-{
-    o.Address = new Uri(userServiceGrpcAddress);
-});
-
-builder.Services.AddGrpcClient<NotificationGrpc.NotificationGrpcClient>(o =>
-{
-    o.Address = new Uri(notificationServiceGrpcAddress);
-});
+builder.Services.AddServiceGrpcClient<UserGrpc.UserGrpcClient>(configuration, "Grpc:UserService");
+builder.Services.AddServiceGrpcClient<NotificationGrpc.NotificationGrpcClient>(configuration, "Grpc:NotificationService");
 
 builder.Services.AddScoped<IChatService, ChatService.Services.ChatService>();
 builder.Services.AddScoped<GrpcUserClientService>();

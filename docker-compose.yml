@@ -1,5 +1,13 @@
 ﻿version: '3.8'
 
+x-grpc-ca: &grpc-ca
+  type: bind
+  source: ./.grpc-tls/mtls/ca.crt
+  target: /run/grpc-tls/ca.crt
+  read_only: true
+  bind:
+    create_host_path: false
+
 services:
 
   postgres:
@@ -28,10 +36,33 @@ services:
       context: .
       dockerfile: UserService/Dockerfile
     ports:
-      - "5000:8080" # out -> in - gRPC
       - "5001:8081" # out -> in - swagger
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - Kestrel__Endpoints__Grpc__Url=https://0.0.0.0:8080
+      - Kestrel__Endpoints__Grpc__Protocols=Http2
+      - Kestrel__Endpoints__Grpc__ClientCertificateMode=RequireCertificate
+      - Kestrel__Endpoints__Grpc__Certificate__Path=/run/grpc-tls/userservice.crt
+      - Kestrel__Endpoints__Grpc__Certificate__KeyPath=/run/grpc-tls/userservice.key
+      - Kestrel__Endpoints__WebApi__Url=http://0.0.0.0:8081
+      - Kestrel__Endpoints__WebApi__Protocols=Http1
+      - HttpsRedirection__Enabled=false
+      - GrpcTls__CaCertificatePath=/run/grpc-tls/ca.crt
+      - SSL_CERT_DIR=/etc/ssl/certs:/run/grpc-tls
+    volumes:
+      - *grpc-ca
+      - type: bind
+        source: ./.grpc-tls/mtls/userservice.crt
+        target: /run/grpc-tls/userservice.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.grpc-tls/mtls/userservice.key
+        target: /run/grpc-tls/userservice.key
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - app-network
 
@@ -44,6 +75,25 @@ services:
       - "5007:8081"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - Grpc__UserService=https://userservice:8080
+      - Grpc__NotificationService=https://notificationservice:8080
+      - GrpcTls__ClientCertificatePath=/run/grpc-tls/taskservice.crt
+      - GrpcTls__ClientKeyPath=/run/grpc-tls/taskservice.key
+      - SSL_CERT_DIR=/etc/ssl/certs:/run/grpc-tls
+    volumes:
+      - *grpc-ca
+      - type: bind
+        source: ./.grpc-tls/mtls/taskservice.crt
+        target: /run/grpc-tls/taskservice.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.grpc-tls/mtls/taskservice.key
+        target: /run/grpc-tls/taskservice.key
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       - userservice
     networks:
@@ -54,10 +104,33 @@ services:
        context: .
        dockerfile: NotificationService/Dockerfile
      ports:
-       - "5003:8080"
        - "5005:8081"
      environment:
        - ASPNETCORE_ENVIRONMENT=Development
+       - Kestrel__Endpoints__Grpc__Url=https://0.0.0.0:8080
+       - Kestrel__Endpoints__Grpc__Protocols=Http2
+       - Kestrel__Endpoints__Grpc__ClientCertificateMode=RequireCertificate
+       - Kestrel__Endpoints__Grpc__Certificate__Path=/run/grpc-tls/notificationservice.crt
+       - Kestrel__Endpoints__Grpc__Certificate__KeyPath=/run/grpc-tls/notificationservice.key
+       - Kestrel__Endpoints__WebApi__Url=http://0.0.0.0:8081
+       - Kestrel__Endpoints__WebApi__Protocols=Http1
+       - HttpsRedirection__Enabled=false
+       - GrpcTls__CaCertificatePath=/run/grpc-tls/ca.crt
+       - SSL_CERT_DIR=/etc/ssl/certs:/run/grpc-tls
+     volumes:
+       - *grpc-ca
+       - type: bind
+         source: ./.grpc-tls/mtls/notificationservice.crt
+         target: /run/grpc-tls/notificationservice.crt
+         read_only: true
+         bind:
+           create_host_path: false
+       - type: bind
+         source: ./.grpc-tls/mtls/notificationservice.key
+         target: /run/grpc-tls/notificationservice.key
+         read_only: true
+         bind:
+           create_host_path: false
      depends_on:
        - redis
      networks:
@@ -72,6 +145,25 @@ services:
        - "5010:8081"
      environment:
        - ASPNETCORE_ENVIRONMENT=Development
+       - Grpc__UserService=https://userservice:8080
+       - Grpc__NotificationService=https://notificationservice:8080
+       - GrpcTls__ClientCertificatePath=/run/grpc-tls/chatservice.crt
+       - GrpcTls__ClientKeyPath=/run/grpc-tls/chatservice.key
+       - SSL_CERT_DIR=/etc/ssl/certs:/run/grpc-tls
+     volumes:
+       - *grpc-ca
+       - type: bind
+         source: ./.grpc-tls/mtls/chatservice.crt
+         target: /run/grpc-tls/chatservice.crt
+         read_only: true
+         bind:
+           create_host_path: false
+       - type: bind
+         source: ./.grpc-tls/mtls/chatservice.key
+         target: /run/grpc-tls/chatservice.key
+         read_only: true
+         bind:
+           create_host_path: false
      depends_on:
        - redis
        - postgres
@@ -87,6 +179,24 @@ services:
        - "5009:8081"
      environment:
        - ASPNETCORE_ENVIRONMENT=Development
+       - Grpc__UserService=https://userservice:8080
+       - GrpcTls__ClientCertificatePath=/run/grpc-tls/authservice.crt
+       - GrpcTls__ClientKeyPath=/run/grpc-tls/authservice.key
+       - SSL_CERT_DIR=/etc/ssl/certs:/run/grpc-tls
+     volumes:
+       - *grpc-ca
+       - type: bind
+         source: ./.grpc-tls/mtls/authservice.crt
+         target: /run/grpc-tls/authservice.crt
+         read_only: true
+         bind:
+           create_host_path: false
+       - type: bind
+         source: ./.grpc-tls/mtls/authservice.key
+         target: /run/grpc-tls/authservice.key
+         read_only: true
+         bind:
+           create_host_path: false
      depends_on:
        - userservice
      networks:

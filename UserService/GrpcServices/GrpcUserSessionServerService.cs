@@ -5,7 +5,7 @@ using UserService.Protos;
 
 namespace UserService.GrpcServices;
 
-[AllowAnonymous]
+[Authorize(Policy = "GrpcAuthService")]
 public class GrpcUserSessionServerService : UserSessionGrpc.UserSessionGrpcBase
 {
     private readonly IUserSessionService _userSessionService;

@@ -15,8 +15,6 @@ public static class ServiceCollectionExtensions
 
         //gRPC
         services.AddScoped<GrpcNotificationServerService>();
-        services.AddScoped<GrpcUserClientService>();
-
         return services;
     }
 }

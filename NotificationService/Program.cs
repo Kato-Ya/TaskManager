@@ -1,11 +1,9 @@
 using Common.Auth;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
 using NotificationService;
 using NotificationService.GrpcServices;
 using NotificationService.Interfaces;
 using NotificationService.Services;
 using StackExchange.Redis;
-using UserService.Protos;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +11,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // JWTBearer setting
 builder.Services.AddJwtAuth(builder.Configuration);
+builder.Services.AddGrpcCertificateAuth(builder.Configuration);
+builder.Services.AddAuthorization(options =>
+{
+    options.AddGrpcServicePolicy("GrpcTaskNotifications", "taskservice");
+    options.AddGrpcServicePolicy("GrpcChatNotifications", "chatservice");
+});
 
 // CORS setting
 builder.Services.AddCors(options =>
@@ -35,17 +39,8 @@ builder.Services.AddNotificationServices();
 builder.Services.AddGrpc(); 
 var redisConnectionString = builder.Configuration.GetConnectionString("Redis")
     ?? throw new InvalidOperationException("ConnectionStrings:Redis is not configured.");
-var userServiceGrpcAddress = builder.Configuration["Grpc:UserService"]
-    ?? throw new InvalidOperationException("Grpc:UserService is not configured.");
-
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(redisConnectionString));
-
-builder.Services.AddGrpcClient<UserGrpc.UserGrpcClient>(o =>
-{
-    o.Address = new Uri(userServiceGrpcAddress);
-});
-builder.Services.AddScoped<GrpcUserClientService>();
 
 builder.Services.AddScoped<IEmailSenderService, EmailSenderService>();
 builder.Services.AddScoped<INotificationService, NotificationService.Services.NotificationService>();
@@ -65,7 +60,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() || app.Configuration.GetValue("HttpsRedirection:Enabled", true))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
