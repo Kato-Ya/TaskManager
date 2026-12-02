@@ -367,3 +367,4 @@ FodyWeavers.xsd
 /ChatService/appsettings.Development.json
 /AuthenticationService/appsettings.Development.json
 /docker-compose.override.yml
+/.grpc-tls/

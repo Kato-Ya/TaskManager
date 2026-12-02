@@ -41,20 +41,10 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddMemoryCache();
 builder.Services.AddAuthServices();
 
-var userServiceGrpcAddress = builder.Configuration["Grpc:UserService"]
-    ?? throw new InvalidOperationException("Grpc:UserService is not configured.");
-
-builder.Services.AddGrpcClient<UserGrpc.UserGrpcClient>(o =>
-{
-    o.Address = new Uri(userServiceGrpcAddress);
-});
+builder.Services.AddServiceGrpcClient<UserGrpc.UserGrpcClient>(builder.Configuration, "Grpc:UserService");
 builder.Services.AddScoped<IUserClientService, GrpcUserClientService>();
 
-builder.Services.AddGrpcClient<UserSessionGrpc.UserSessionGrpcClient>(o =>
-{
-    o.Address = new Uri(userServiceGrpcAddress);
-});
-
+builder.Services.AddServiceGrpcClient<UserSessionGrpc.UserSessionGrpcClient>(builder.Configuration, "Grpc:UserService");
 builder.Services.AddScoped<GrpcUserSessionClientService>();
 
 

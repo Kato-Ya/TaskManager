@@ -32,21 +32,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Add services to the container.
-var userServiceGrpcAddress = builder.Configuration["Grpc:UserService"]
-    ?? throw new InvalidOperationException("Grpc:UserService is not configured.");
-var notificationServiceGrpcAddress = builder.Configuration["Grpc:NotificationService"]
-    ?? throw new InvalidOperationException("Grpc:NotificationService is not configured.");
-
-builder.Services.AddGrpcClient<UserGrpc.UserGrpcClient>(o =>
-{
-    o.Address = new Uri(userServiceGrpcAddress);
-});
+builder.Services.AddServiceGrpcClient<UserGrpc.UserGrpcClient>(builder.Configuration, "Grpc:UserService");
 builder.Services.AddScoped<GrpcUserClientService>();
 
-builder.Services.AddGrpcClient<NotificationGrpc.NotificationGrpcClient>(o =>
-{
-    o.Address = new Uri(notificationServiceGrpcAddress);
-});
+builder.Services.AddServiceGrpcClient<NotificationGrpc.NotificationGrpcClient>(builder.Configuration, "Grpc:NotificationService");
 builder.Services.AddScoped<GrpcNotificationClientService>();
 
 
