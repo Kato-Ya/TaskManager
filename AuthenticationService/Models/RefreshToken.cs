@@ -5,16 +5,14 @@ public class RefreshToken
     {
         if (string.IsNullOrEmpty(id))
         {
-            throw new ArgumentNullException("id"); 
-
+            throw new ArgumentNullException(nameof(id));
         }
         Id = id;
     }
 
     public string Id { get; set; }
     public int UserId { get; set; }
-    public string GrantType { get; set; } = null!;
+    public string GrantType { get; set; } = "refresh_token";
     public long ExpiresIn { get; set; }
-    //public bool IsExpired => DateTime.Now > new DateTime(ExpiresIn);
-    public bool IsExpired => DateTimeOffset.UtcNow.ToUnixTimeSeconds() > ExpiresIn;
+    public bool IsExpired => DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= ExpiresIn;
 }

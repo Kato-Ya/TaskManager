@@ -5,5 +5,6 @@ public interface IJwtRefreshTokenRepository
 {
     Task<RefreshToken?> GetByIdAsync(string id);
     Task SaveAsync(RefreshToken refreshToken);
-    Task DeleteAsync(RefreshToken refreshToken);
+    Task<bool> DeleteAsync(string id);
+    Task<bool> TryRotateAsync(string currentId, RefreshToken replacement);
 }

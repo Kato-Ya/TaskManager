@@ -1,62 +1,87 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+﻿using System.Security.Cryptography;
+using System.Text;
+using AuthenticationService.Data;
+using AuthenticationService.Entities;
 using AuthenticationService.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace AuthenticationService.Repositories.TokenRepository;
 public class JwtRefreshTokenRepository : IJwtRefreshTokenRepository
 {
-    private readonly IMemoryCache _memoryCache;
-    private readonly ILogger<JwtRefreshTokenRepository> _logger;
+    private readonly ApplicationDbContext _dbContext;
 
-    public JwtRefreshTokenRepository(
-        IMemoryCache memoryCache,
-        ILogger<JwtRefreshTokenRepository> logger)
+    public JwtRefreshTokenRepository(ApplicationDbContext dbContext)
     {
-        _memoryCache = memoryCache;
-        _logger = logger;
+        _dbContext = dbContext;
     }
 
     public async Task<RefreshToken?> GetByIdAsync(string id)
     {
-        await Task.CompletedTask;
-        _logger.LogDebug("Reading refresh token in process {ProcessId}", Environment.ProcessId);
-        if (_memoryCache.TryGetValue(id, out var token))
+        if (string.IsNullOrEmpty(id))
         {
-            if (token != null)
-            {
-                var refreshToken = (RefreshToken)token;
-                if (refreshToken.IsExpired == false)
-                {
-                    return refreshToken;
-                }
-
-                await DeleteAsync(refreshToken);
-            }
+            return null;
         }
 
-        return default;
+        var tokenHash = HashToken(id);
+        var record = await _dbContext.RefreshTokens.AsNoTracking().SingleOrDefaultAsync(token =>
+            token.TokenHash == tokenHash && token.ExpiresAt > DateTimeOffset.UtcNow);
+
+        if (record == null)
+        {
+            return null;
+        }
+
+        return new RefreshToken(id)
+        {
+            UserId = record.UserId,
+            ExpiresIn = record.ExpiresAt.ToUnixTimeSeconds()
+        };
     }
 
     public async Task SaveAsync(RefreshToken refreshToken)
     {
-        await Task.CompletedTask;
-        var token = await GetByIdAsync(refreshToken.Id);
-        _logger.LogDebug(
-            "Saving refresh token in process {ProcessId}. Existing token found: {TokenFound}",
-            Environment.ProcessId,
-            token != null);
-        if (token != null)
+        _dbContext.RefreshTokens.Add(new RefreshTokenRecord
         {
-            await DeleteAsync(refreshToken);
-        }
-
-        _memoryCache.Set(refreshToken.Id, refreshToken,
-        //new DateTimeOffset(refreshToken.ExpiresIn, TimeSpan.Zero));
-        DateTimeOffset.FromUnixTimeSeconds(refreshToken.ExpiresIn));
+            TokenHash = HashToken(refreshToken.Id),
+            UserId = refreshToken.UserId,
+            ExpiresAt = DateTimeOffset.FromUnixTimeSeconds(refreshToken.ExpiresIn)
+        });
+        await _dbContext.SaveChangesAsync();
     }
 
-    public async Task DeleteAsync(RefreshToken refreshToken)
+    public async Task<bool> DeleteAsync(string id)
     {
-        await Task.CompletedTask;
-        _memoryCache.Remove(refreshToken.Id);
+        var tokenHash = HashToken(id);
+        var deleted = await _dbContext.RefreshTokens
+            .Where(token => token.TokenHash == tokenHash)
+            .ExecuteDeleteAsync();
+
+        return deleted == 1;
+    }
+
+    public async Task<bool> TryRotateAsync(string currentId, RefreshToken replacement)
+    {
+        var currentHash = HashToken(currentId);
+        var replacementHash = HashToken(replacement.Id);
+        if (currentHash == replacementHash)
+        {
+            return false;
+        }
+
+        var expiresAt = DateTimeOffset.FromUnixTimeSeconds(replacement.ExpiresIn);
+        var updated = await _dbContext.RefreshTokens
+            .Where(token => token.TokenHash == currentHash &&
+                token.UserId == replacement.UserId &&
+                token.ExpiresAt > DateTimeOffset.UtcNow)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(token => token.TokenHash, replacementHash)
+                .SetProperty(token => token.ExpiresAt, expiresAt));
+
+        return updated == 1;
+    }
+
+    private static string HashToken(string token)
+    {
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     }
 }

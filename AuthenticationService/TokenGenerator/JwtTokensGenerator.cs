@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using AuthenticationService.Models;
 using AuthenticationService.Repositories.TokenRepository;
@@ -25,6 +26,26 @@ public class JwtTokensGenerator : IJwtTokensGenerator
     }
 
     public async Task<(string accessToken, RefreshToken refreshToken)> GenerateTokensAsync(UserDto userInfo)
+    {
+        var tokens = GenerateTokens(userInfo);
+        await _refreshTokenRepository.SaveAsync(tokens.refreshToken);
+        return tokens;
+    }
+
+    public async Task<(string accessToken, RefreshToken refreshToken)?> TryRotateTokensAsync(
+        string currentId, UserDto userInfo)
+    {
+        var tokens = GenerateTokens(userInfo);
+        var rotated = await _refreshTokenRepository.TryRotateAsync(currentId, tokens.refreshToken);
+        if (!rotated)
+        {
+            return null;
+        }
+
+        return tokens;
+    }
+
+    private (string accessToken, RefreshToken refreshToken) GenerateTokens(UserDto userInfo)
     {
         //Access Token
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
@@ -56,17 +77,14 @@ public class JwtTokensGenerator : IJwtTokensGenerator
         var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
 
         //Refresh Token
-        var refreshTokenId = Guid.NewGuid().ToString("N");
-        var refreshTokenExpires = DateTime.UtcNow.AddDays(int.Parse(_config["Jwt:RefreshTokenLifetimeDays"]!));
+        var refreshTokenId = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var refreshTokenExpires = DateTimeOffset.UtcNow.AddDays(int.Parse(_config["Jwt:RefreshTokenLifetimeDays"]!));
 
         var refreshToken = new RefreshToken(refreshTokenId)
         {
             UserId = userInfo.Id,
-            GrantType = "refresh_token",
-            ExpiresIn = new DateTimeOffset(refreshTokenExpires).ToUnixTimeSeconds()
+            ExpiresIn = refreshTokenExpires.ToUnixTimeSeconds()
         };
-
-        await _refreshTokenRepository.SaveAsync(refreshToken);
 
         return (accessToken, refreshToken);
     }
@@ -76,14 +94,11 @@ public class JwtTokensGenerator : IJwtTokensGenerator
         return await _refreshTokenRepository.GetByIdAsync(refreshTokenId);
     }
 
-    public async Task InvalidateRefreshTokenAsync(string refreshTokenId)
+    public async Task<bool> InvalidateRefreshTokenAsync(string refreshTokenId)
     {
-        var token = await _refreshTokenRepository.GetByIdAsync(refreshTokenId);
-        _logger.LogDebug("Invalidating refresh token. Token found: {TokenFound}", token != null);
-        if (token != null)
-        {
-            await _refreshTokenRepository.DeleteAsync(token);
-        }
+        var invalidated = await _refreshTokenRepository.DeleteAsync(refreshTokenId);
+        _logger.LogDebug("Refresh token invalidated: {Invalidated}", invalidated);
+        return invalidated;
     }
 
 }

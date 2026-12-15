@@ -87,7 +87,7 @@ public class AuthServiceTests
         var user = CreateUser();
         context.Users.Add(user);
         var original = await context.Generator.GenerateTokensAsync(user);
-        original.refreshToken.ExpiresIn = 123;
+        original.refreshToken.ExpiresIn = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds();
 
         var response = await context.Service.Refresh(
             new RefreshRequest { RefreshToken = original.refreshToken.Id },
