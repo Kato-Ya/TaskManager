@@ -114,7 +114,6 @@ public class ResponseDataExposureTests : IAsyncLifetime
     private static global::UserService.Services.UserService CreateUserService(ApplicationDbContext dbContext) => new(
         new EfRepositoryUser<Users>(dbContext),
         new PasswordHasher(),
-        new EfRepositoryUser<UserRole>(dbContext),
         new EfRepositoryUser<UserSession>(dbContext));
 
     private static string Unique(string prefix) => $"{prefix}-{Guid.NewGuid():N}"[..30];
