@@ -29,9 +29,8 @@ public class AuthService : IAuthService
             throw new RpcException(new Status(StatusCode.Unauthenticated, "Invalid credentials"));
         }
 
-        await _userSessionTracker.TrackUserSignInAsync(user.Id, context);
-
         var (accessToken, refreshToken) = await _jwtTokenGenerator.GenerateTokensAsync(user);
+        await _userSessionTracker.TrackUserSignInAsync(user.Id, context);
 
         return new AuthResponse
         {
@@ -55,10 +54,13 @@ public class AuthService : IAuthService
             throw new RpcException(new Status(StatusCode.NotFound, "User not found"));
         }
 
-        var (accessToken, newRefreshToken) = await _jwtTokenGenerator.GenerateTokensAsync(userInfo);
+        var rotatedTokens = await _jwtTokenGenerator.TryRotateTokensAsync(refreshToken.Id, userInfo);
+        if (rotatedTokens == null)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "Invalid refresh token"));
+        }
 
-        await _jwtTokenGenerator.InvalidateRefreshTokenAsync(refreshToken.Id);
-
+        var (accessToken, newRefreshToken) = rotatedTokens.Value;
         return new AuthResponse
         {
             AccessToken = accessToken,
@@ -80,9 +82,8 @@ public class AuthService : IAuthService
         }
 
         var refreshToken = await _jwtTokenGenerator.ValidateRefreshTokenAsync(request.RefreshToken);
-        if (refreshToken != null)
+        if (refreshToken != null && await _jwtTokenGenerator.InvalidateRefreshTokenAsync(refreshToken.Id))
         {
-            await _jwtTokenGenerator.InvalidateRefreshTokenAsync(request.RefreshToken);
             await _userSessionTracker.TrackUserSignOutAsync(refreshToken.UserId);
         }
 

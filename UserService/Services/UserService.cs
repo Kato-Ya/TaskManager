@@ -10,18 +10,15 @@ namespace UserService.Services;
 public class UserService : IUserService
 {
     private readonly IRepositoryBase<Users> _repository;
-    private readonly IRepositoryBase<UserRole> _userRoleRepository;
     private readonly IRepositoryBase<UserSession> _userSessionRepository;
     private readonly IPasswordHasher _passwordHasher;
     public UserService(
         IRepositoryBase<Users> repository,
         IPasswordHasher passwordHasher,
-        IRepositoryBase<UserRole> userRoleRepository,
         IRepositoryBase<UserSession> userSessionRepository)
     {
         _repository = repository;
         _passwordHasher = passwordHasher;
-        _userRoleRepository = userRoleRepository;
         _userSessionRepository = userSessionRepository;
     }
 
@@ -59,19 +56,15 @@ public class UserService : IUserService
             State = createUserDto.State
         };
 
-        await _repository.AddAsync(user);
-        await _repository.SaveChangesAsync();
-
         foreach (var roleId in createUserDto.RoleIds.Distinct())
         {
-            await _userRoleRepository.AddAsync(new UserRole
+            user.UserRoles.Add(new UserRole
             {
-                UserId = user.Id,
                 RoleId = roleId
             });
         }
 
-        await _userRoleRepository.SaveChangesAsync();
+        await _repository.AddAsync(user);   
 
         return (await _repository.FirstOrDefaultAsync(new UserResponseSpecification(user.Id)))!;
     }

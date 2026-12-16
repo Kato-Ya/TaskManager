@@ -9,26 +9,62 @@ namespace AuthenticationService.Tests;
 internal class InMemoryRefreshTokenRepository : IJwtRefreshTokenRepository
 {
     private readonly Dictionary<string, RefreshToken> _tokens = new();
+    private readonly object _lock = new();
 
     public Task<RefreshToken?> GetByIdAsync(string id)
     {
-        _tokens.TryGetValue(id, out var token);
-        return Task.FromResult(token);
+        lock (_lock)
+        {
+            if (!_tokens.TryGetValue(id, out var token) || token.IsExpired)
+            {
+                return Task.FromResult<RefreshToken?>(null);
+            }
+
+            return Task.FromResult<RefreshToken?>(token);
+        }
     }
 
     public Task SaveAsync(RefreshToken refreshToken)
     {
-        _tokens[refreshToken.Id] = refreshToken;
+        lock (_lock)
+        {
+            _tokens.Add(refreshToken.Id, refreshToken);
+        }
+
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(RefreshToken refreshToken)
+    public Task<bool> DeleteAsync(string id)
     {
-        _tokens.Remove(refreshToken.Id);
-        return Task.CompletedTask;
+        lock (_lock)
+        {
+            return Task.FromResult(_tokens.Remove(id));
+        }
     }
 
-    public bool Contains(string id) => _tokens.ContainsKey(id);
+    public Task<bool> TryRotateAsync(string currentId, RefreshToken replacement)
+    {
+        lock (_lock)
+        {
+            if (!_tokens.TryGetValue(currentId, out var current) ||
+                current.IsExpired || current.UserId != replacement.UserId || currentId == replacement.Id)
+            {
+                return Task.FromResult(false);
+            }
+
+            _tokens.Add(replacement.Id, replacement);
+            _tokens.Remove(currentId);
+            return Task.FromResult(true);
+        }
+    }
+
+    public bool Contains(string id)
+    {
+        lock (_lock)
+        {
+            return _tokens.ContainsKey(id);
+        }
+    }
 }
 
 internal class FakeUserClientService : IUserClientService

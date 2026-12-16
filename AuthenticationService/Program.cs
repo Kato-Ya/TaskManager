@@ -1,15 +1,21 @@
 using System.Security.Claims;
 using System.Text;
 using AuthenticationService;
+using AuthenticationService.Data;
 using AuthenticationService.GrpcServices;
 using AuthenticationService.Interfaces;
 using System.Text.Json;
 using Common.Auth;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using UserService.Protos;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"),
+        postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "auth")));
 
 // Add services to the container.
 
@@ -38,7 +44,6 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddMemoryCache();
 builder.Services.AddAuthServices();
 
 builder.Services.AddServiceGrpcClient<UserGrpc.UserGrpcClient>(builder.Configuration, "Grpc:UserService");

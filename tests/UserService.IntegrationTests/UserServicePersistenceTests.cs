@@ -264,7 +264,6 @@ public class UserServicePersistenceTests : IAsyncLifetime
         ApplicationDbContext dbContext) => new(
         new EfRepositoryUser<Users>(dbContext),
         new FixedPasswordHasher(),
-        new EfRepositoryUser<UserRole>(dbContext),
         new EfRepositoryUser<UserSession>(dbContext));
 
     private static async Task<Roles> AddRoleAsync(
