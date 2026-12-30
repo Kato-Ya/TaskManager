@@ -33,6 +33,7 @@ public class NotificationServiceWebApplicationFactory : WebApplicationFactory<Pr
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IConnectionMultiplexer>();
+            services.RemoveAll<INotificationRepository>();
             services.RemoveAll<INotificationService>();
             services.RemoveAll<IEmailSenderService>();
             services.AddSingleton<INotificationService, FakeNotificationService>();

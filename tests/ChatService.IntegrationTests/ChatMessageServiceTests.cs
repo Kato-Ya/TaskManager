@@ -4,6 +4,7 @@ using ChatService.Dto;
 using ChatService.Entities;
 using ChatService.Interfaces;
 using ChatService.Services;
+using Common.Auth;
 
 namespace ChatService.IntegrationTests;
 
@@ -16,7 +17,7 @@ public class ChatMessageServiceTests
         var service = new ChatMessageService(new FakeMessageService(), chatService);
         var message = new CreateChatMessageDto { SenderId = 999, Text = "Hello" };
 
-        var result = await service.SendMessageAsync(CreateUser(7), message);
+        var result = await service.SendMessageAsync(CreateUser(7).GetUserId(), message);
 
         Assert.NotNull(result);
         Assert.Equal(7, message.SenderId);
@@ -30,7 +31,7 @@ public class ChatMessageServiceTests
         var service = new ChatMessageService(new FakeMessageService(), chatService);
 
         var result = await service.SendMessageAsync(
-            CreateUser(userId: null),
+            CreateUser(userId: null).GetUserId(),
             new CreateChatMessageDto { SenderId = 999, Text = "Hello" });
 
         Assert.Null(result);
@@ -43,7 +44,7 @@ public class ChatMessageServiceTests
         var messageService = new FakeMessageService();
         var service = new ChatMessageService(messageService, new RecordingChatService());
 
-        var result = (await service.GetConversationMessagesAsync(CreateUser(7), 9, 50))!.ToList();
+        var result = (await service.GetConversationMessagesAsync(CreateUser(7).GetUserId(), 9, 50))!.ToList();
 
         Assert.Equal(7, messageService.ConversationUserId);
         Assert.Equal(9, messageService.ConversationOtherUserId);

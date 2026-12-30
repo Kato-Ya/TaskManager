@@ -2,7 +2,6 @@
 using AuthenticationService.Interfaces;
 using AuthenticationService.Models;
 using AuthenticationService.Repositories.TokenRepository;
-using Grpc.Core;
 
 namespace AuthenticationService.Tests;
 
@@ -97,7 +96,7 @@ internal class RecordingUserSessionTracker : IUserSessionTracker
     public List<int> SignedInUsers { get; } = new();
     public List<int> SignedOutUsers { get; } = new();
 
-    public Task TrackUserSignInAsync(int userId, ServerCallContext context)
+    public Task TrackUserSignInAsync(int userId, string ip, string userAgent)
     {
         SignedInUsers.Add(userId);
         return Task.CompletedTask;

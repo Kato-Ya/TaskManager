@@ -7,42 +7,36 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <UserSecretsId>3b81e903-4ebf-44b3-8d66-c7995050d298</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Domain\**;Application\**;Infrastructure\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-	  <PackageReference Include="Ardalis.Specification.EntityFrameworkCore" Version="9.0.1" />
-	  <PackageReference Include="Google.Protobuf" Version="3.31.1" />
-	  <PackageReference Include="Grpc.Net.Client" Version="2.71.0" />
-	  <PackageReference Include="Grpc.Net.ClientFactory" Version="2.71.0" />
-	  <PackageReference Include="Grpc.Tools" Version="2.72.0" />
-	  <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.24" />
+    <PackageReference Include="Google.Protobuf" Version="3.31.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.72.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.24" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.3">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.3" />
-		  <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.14.0" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.19.5" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.14.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Common.Auth\Common.Auth.csproj" />
+    <ProjectReference Include="Application\AuthenticationService.Application.csproj" />
+    <ProjectReference Include="Infrastructure\AuthenticationService.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="API\Protos\authentication.proto" ProtoRoot="API" GrpcServices="Server" />
   </ItemGroup>
 
   <ItemGroup>
     <!--<Folder Include="Controllers\" />
     <Folder Include="Data\" />
     <Folder Include="Dto\" />-->
-    <Protobuf Include="Protos\user.proto" GrpcServices="Client" />
-    <Protobuf Include="Protos\authentication.proto" GrpcServices="Server" />
-    <Protobuf Include="Protos\user_session.proto" GrpcServices="Client" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Folder Include="Helper\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Common.Auth\Common.Auth.csproj" />
   </ItemGroup>
 
 </Project>

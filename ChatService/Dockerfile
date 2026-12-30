@@ -10,6 +10,10 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["ChatService/ChatService.csproj", "ChatService/"]
+COPY ["Common.Auth/Common.Auth.csproj", "Common.Auth/"]
+COPY ["ChatService/Domain/ChatService.Domain.csproj", "ChatService/Domain/"]
+COPY ["ChatService/Application/ChatService.Application.csproj", "ChatService/Application/"]
+COPY ["ChatService/Infrastructure/ChatService.Infrastructure.csproj", "ChatService/Infrastructure/"]
 RUN dotnet restore "./ChatService/./ChatService.csproj"
 COPY . .
 WORKDIR "/src/ChatService"
