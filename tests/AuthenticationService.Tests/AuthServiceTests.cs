@@ -1,5 +1,6 @@
 ﻿using Authentication.Protos;
 using AuthenticationService.Dto;
+using AuthenticationService.GrpcServices;
 using AuthenticationService.Services;
 using AuthenticationService.TokenGenerator;
 using Grpc.Core;

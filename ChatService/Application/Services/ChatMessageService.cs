@@ -1,0 +1,65 @@
+﻿using ChatService.Dto;
+using ChatService.Interfaces;
+using ChatService.Entities;
+
+namespace ChatService.Services;
+public class ChatMessageService : IChatMessageService
+{
+    private readonly IMessageService _messageService;
+    private readonly IChatService _chatService;
+
+    public ChatMessageService(IMessageService messageService, IChatService chatService)
+    {
+        _messageService = messageService;
+        _chatService = chatService;
+    }
+
+    public async Task<IEnumerable<ChatMessageDto>> GetMessagesByRoomAsync(string room, int take)
+    {
+        var messages = await _messageService.GetMessagesByRoomAsync(room, take);
+
+        return messages.OrderBy(message => message.SentAt)
+            .Select(ToChatMessageDto);
+    }
+
+    public async Task<IEnumerable<ChatMessageDto>?> GetConversationMessagesAsync(int? userId, int otherUserId, int take)
+    {
+        if (!userId.HasValue)
+        {
+            return null;
+        }
+
+        var messages = await _messageService.GetConversationMessagesAsync(userId.Value, otherUserId, take);
+
+        return messages.OrderBy(message => message.SentAt)
+            .Select(ToChatMessageDto);
+    }
+
+    public async Task<ChatMessageDto?> SendMessageAsync(int? userId, CreateChatMessageDto message)
+    {
+        if (!userId.HasValue)
+        {
+            return null;
+        }
+
+        message.SenderId = userId.Value;
+
+        var savedMessage = await _chatService.SendMessageAsync(message);
+
+        return savedMessage;
+    }
+
+    private static ChatMessageDto ToChatMessageDto(ChatMessage message)
+    {
+        return new ChatMessageDto
+        {
+            Id = message.Id,
+            Room = message.Room,
+            SenderId = message.SenderId,
+            SenderName = message.SenderName,
+            ReceiverId = message.ReceiverId,
+            Text = message.Text,
+            SentAt = message.SentAt
+        };
+    }
+}

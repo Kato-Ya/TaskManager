@@ -73,7 +73,10 @@ public class ChatHubSecurityTests
         var features = new FeatureCollection();
         features.Set<IHttpContextFeature>(new TestHttpContextFeature(httpContext));
 
-        return new ChatHub(chatService, connectionManager ?? new ConnectionManagerImplementation())
+        return new ChatHub(
+            chatService,
+            connectionManager ?? new ConnectionManagerImplementation(),
+            new FakeRoomAccessService())
         {
             Context = new TestHubCallerContext("connection-1", user, features)
         };
@@ -89,6 +92,12 @@ public class ChatHubSecurityTests
 
         claims.Add(new Claim(ClaimTypes.Role, "User"));
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+    }
+
+    private class FakeRoomAccessService : IRoomAccessService
+    {
+        public Task<bool> IsMemberAsync(int roomId, int userId) => Task.FromResult(false);
+        public Task<bool> CanAccessRoomAsync(string roomName, int userId) => Task.FromResult(false);
     }
 
     private class RecordingChatService : IChatService

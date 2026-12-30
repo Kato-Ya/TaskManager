@@ -7,11 +7,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <UserSecretsId>a6b48241-af12-4988-8001-981a54b7453c</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Domain\**;Application\**;Infrastructure\**</DefaultItemExcludes>
   </PropertyGroup>
-
-  <ItemGroup>
-    <None Remove="Protos\user.proto" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.31.1" />
@@ -23,16 +20,16 @@
     </PackageReference>
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.19.5" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" />
-    <PackageReference Include="StackExchange.Redis" Version="2.8.41" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Common.Auth\Common.Auth.csproj" />
+    <ProjectReference Include="Application\NotificationService.Application.csproj" />
+    <ProjectReference Include="Infrastructure\NotificationService.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Protos\notification.proto" GrpcServices="Server" />
-    <Protobuf Include="Protos\user.proto" GrpcServices="Client" />
+    <Protobuf Include="API\Protos\notification.proto" ProtoRoot="API" GrpcServices="Server" />
   </ItemGroup>
 
 </Project>

@@ -10,6 +10,10 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["TaskService/TaskService.csproj", "TaskService/"]
+COPY ["Common.Auth/Common.Auth.csproj", "Common.Auth/"]
+COPY ["TaskService/Domain/TaskService.Domain.csproj", "TaskService/Domain/"]
+COPY ["TaskService/Application/TaskService.Application.csproj", "TaskService/Application/"]
+COPY ["TaskService/Infrastructure/TaskService.Infrastructure.csproj", "TaskService/Infrastructure/"]
 RUN dotnet restore "./TaskService/./TaskService.csproj"
 COPY . .
 WORKDIR "/src/TaskService"

@@ -10,6 +10,10 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["AuthenticationService/AuthenticationService.csproj", "AuthenticationService/"]
+COPY ["Common.Auth/Common.Auth.csproj", "Common.Auth/"]
+COPY ["AuthenticationService/Domain/AuthenticationService.Domain.csproj", "AuthenticationService/Domain/"]
+COPY ["AuthenticationService/Application/AuthenticationService.Application.csproj", "AuthenticationService/Application/"]
+COPY ["AuthenticationService/Infrastructure/AuthenticationService.Infrastructure.csproj", "AuthenticationService/Infrastructure/"]
 RUN dotnet restore "./AuthenticationService/./AuthenticationService.csproj"
 COPY . .
 WORKDIR "/src/AuthenticationService"

@@ -10,6 +10,10 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["NotificationService/NotificationService.csproj", "NotificationService/"]
+COPY ["Common.Auth/Common.Auth.csproj", "Common.Auth/"]
+COPY ["NotificationService/Domain/NotificationService.Domain.csproj", "NotificationService/Domain/"]
+COPY ["NotificationService/Application/NotificationService.Application.csproj", "NotificationService/Application/"]
+COPY ["NotificationService/Infrastructure/NotificationService.Infrastructure.csproj", "NotificationService/Infrastructure/"]
 RUN dotnet restore "./NotificationService/./NotificationService.csproj"
 COPY . .
 WORKDIR "/src/NotificationService"
